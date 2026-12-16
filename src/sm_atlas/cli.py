@@ -104,526 +104,161 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
+def _command_handlers():
+    """Bind current handlers to explicit positional argparse destinations.
+
+    Resolve handlers at invocation time to retain the existing import and
+    monkeypatch contract. Parser registration remains the source of help.
+    """
+    return {
+        "saves": (run_saves, ("root", "json")),
+        "inspect": (run_inspect, ("save", "json")),
+        "tile-probe": (run_tile_probe, ("tile", "json")),
+        "tile-nodes": (run_tile_nodes, ("tile", "json")),
+        "tile-voxel-probe": (run_tile_voxel_probe, ("tile", "cell", "examples", "json")),
+        "tile-ground-survival": (
+            run_tile_ground_survival,
+            ("plan", "lua", "game_script", "install", "remove", "navigation_save", "portal_id"),
+        ),
+        "tile-ground-grid-plan": (
+            run_tile_ground_grid_plan,
+            ("plan", "log", "tile", "output", "size"),
+        ),
+        "tile-ground-lua": (run_tile_ground_lua, ("plan", "output")),
+        "tile-ground-extract": (
+            run_tile_ground_extract,
+            ("plan", "game_log", "output", "logs_dir"),
+        ),
+        "tile-ground-compare": (run_tile_ground_compare, ("plan", "log", "json")),
+        "tile-ground-profile": (
+            run_tile_ground_profile,
+            ("plan", "log", "tile", "z_margin", "json"),
+        ),
+        "tile-ground-hypotheses": (
+            run_tile_ground_hypotheses,
+            ("plan", "log", "tile", "json", "include_6_bit", "tetrahedral"),
+        ),
+        "tile-ground-byte-audit": (
+            run_tile_ground_byte_audit,
+            ("plan", "log", "tile", "radius", "json"),
+        ),
+        "tile-ground-isovalue-audit": (
+            run_tile_ground_isovalue_audit,
+            ("plan", "log", "tile", "json", "include_6_bit"),
+        ),
+        "tile-ground-normal-audit": (
+            run_tile_ground_normal_audit,
+            ("plan", "log", "tile", "json", "include_6_bit"),
+        ),
+        "tile-ground-slope-audit": (
+            run_tile_ground_slope_audit,
+            ("plan", "log", "tile", "json", "include_6_bit"),
+        ),
+        "tile-world-probe": (
+            run_tile_world_probe,
+            ("save", "tile", "world", "node", "edge", "density_bits", "match_tolerance", "json", "output"),
+        ),
+        "tile-voxel-space": (
+            run_tile_voxel_space,
+            ("tile", "density_threshold", "json", "density_bits"),
+        ),
+        "tile-object-probe": (
+            run_tile_object_probe,
+            ("tile", "examples", "json", "from_socket", "to_socket", "radius", "density_bits"),
+        ),
+        "tile-voxel-walk": (
+            run_tile_voxel_walk,
+            ("tile", "from_socket", "to_socket", "density_threshold", "headroom", "max_step", "json", "elevation_details", "density_bits", "socket_radius", "max_surface_gradient"),
+        ),
+        "tile-chunk-probe": (run_tile_chunk_probe, ("tile", "kind", "cell", "full_hex", "json")),
+        "portal-probe": (run_portal_probe, ("save", "world", "portal_id", "json")),
+        "portal-compare": (run_portal_compare, ("save", "world", "side", "json")),
+        "worlds": (run_worlds, ("save", "json")),
+        "graph": (run_graph, ("save", "underground", "json")),
+        "terrain": (run_terrain, ("save", "underground", "json")),
+        "terrain-probe": (run_terrain_probe, ("save", "world", "limit", "max_offset", "json")),
+        "terrain-structure": (
+            run_terrain_structure,
+            ("save", "world", "limit", "examples", "json"),
+        ),
+        "terrain-layout": (
+            run_terrain_layout,
+            ("save", "world", "limit", "min_offset", "max_offset", "top", "z_limit", "json"),
+        ),
+        "terrain-chunks": (run_terrain_chunks, ("save", "world", "limit", "examples", "json")),
+        "terrain-map": (run_terrain_map, ("save", "world", "output", "limit")),
+        "terrain-decode": (run_terrain_decode, ("save", "world", "limit", "examples", "json")),
+        "terrain-payload": (
+            run_terrain_payload,
+            ("save", "world", "limit", "max_offset", "examples", "json"),
+        ),
+        "terrain-tree-probe": (
+            run_terrain_tree_probe,
+            ("save", "world", "limit", "max_depth", "top", "json"),
+        ),
+        "terrain-codec-probe": (
+            run_terrain_codec_probe,
+            ("save", "world", "limit", "max_body_offset", "top", "json"),
+        ),
+        "terrain-mask-probe": (
+            run_terrain_mask_probe,
+            ("save", "world", "limit", "max_offset", "top", "json"),
+        ),
+        "terrain-density-probe": (
+            run_terrain_density_probe,
+            ("save", "world", "limit", "max_byte_offset", "max_pairs", "top", "json"),
+        ),
+        "terrain-data-probe": (
+            run_terrain_data_probe,
+            ("save", "world", "limit", "examples", "json"),
+        ),
+        "terrain-data": (run_terrain_data, ("save", "world", "limit", "examples", "json")),
+        "terrain-data-structure": (
+            run_terrain_data_structure,
+            ("save", "world", "limit", "examples", "depth", "max_items", "json"),
+        ),
+        "underground-tunnels": (run_underground_tunnels, ("save", "world", "limit", "json")),
+        "underground-map": (run_underground_map, ("save", "world", "output", "limit")),
+        "underground-graph": (
+            run_underground_graph,
+            ("save", "world", "limit", "region_tolerance", "endpoint_tolerance", "top", "json"),
+        ),
+        "underground-tiles": (run_underground_tiles, ("save", "world", "limit", "top", "json")),
+        "underground-layout": (run_underground_layout, ("save", "world", "limit", "json")),
+        "underground-topology": (
+            run_underground_topology,
+            ("save", "world", "limit", "top", "json"),
+        ),
+        "underground-portals": (
+            run_underground_portals,
+            ("save", "world", "limit", "attach_tolerance", "top", "json"),
+        ),
+        "underground-node": (
+            run_underground_node,
+            ("save", "world", "node", "limit", "attach_tolerance", "tile", "socket_match_tolerance", "json"),
+        ),
+        "underground-navigation": (
+            run_underground_navigation,
+            ("save", "world", "limit", "attach_tolerance", "min_template_placements", "cluster_step", "match_tolerance", "top", "json"),
+        ),
+        "underground-route": (
+            run_underground_route,
+            ("save", "world", "limit", "node", "tag", "tunnel", "include_vertical_contacts", "json"),
+        ),
+        "underground-route-map": (
+            run_underground_route_map,
+            ("save", "world", "output", "limit", "node", "tag", "tunnel", "include_vertical_contacts"),
+        ),
+        "schema": (run_schema, ("save", "table")),
+        "sample": (run_sample, ("save", "table", "limit")),
+    }
+
+
 def main() -> None:
     parser = build_parser()
     args = parser.parse_args()
-
-    if args.command == "saves":
-        raise SystemExit(run_saves(args.root, args.json))
-
-    if args.command == "inspect":
-        raise SystemExit(run_inspect(args.save, args.json))
-
-    if args.command == "tile-probe":
-        raise SystemExit(
-            run_tile_probe(
-                args.tile,
-                args.json,
-            )
-        )
-
-    if args.command == "tile-nodes":
-        raise SystemExit(
-            run_tile_nodes(
-                args.tile,
-                args.json,
-            )
-        )
-
-    if args.command == "tile-voxel-probe":
-        raise SystemExit(
-            run_tile_voxel_probe(
-                args.tile,
-                args.cell,
-                args.examples,
-                args.json,
-            )
-        )
-
-    if args.command == "tile-ground-survival":
-        raise SystemExit(
-            run_tile_ground_survival(
-                args.plan, args.lua, args.game_script,
-                args.install, args.remove, args.navigation_save, args.portal_id,
-            )
-        )
-
-    if args.command == "tile-ground-grid-plan":
-        raise SystemExit(
-            run_tile_ground_grid_plan(
-                args.plan, args.log, args.tile, args.output, args.size,
-            )
-        )
-
-    if args.command == "tile-ground-lua":
-        raise SystemExit(
-            run_tile_ground_lua(args.plan, args.output)
-        )
-
-    if args.command == "tile-ground-extract":
-        raise SystemExit(
-            run_tile_ground_extract(
-                args.plan, args.game_log, args.output,
-                args.logs_dir,
-            )
-        )
-
-    if args.command == "tile-ground-compare":
-        raise SystemExit(
-            run_tile_ground_compare(args.plan, args.log, args.json)
-        )
-
-    if args.command == "tile-ground-profile":
-        raise SystemExit(
-            run_tile_ground_profile(
-                args.plan, args.log, args.tile, args.z_margin, args.json,
-            )
-        )
-
-    if args.command == "tile-ground-hypotheses":
-        raise SystemExit(
-            run_tile_ground_hypotheses(
-                args.plan, args.log, args.tile, args.json,
-                args.include_6_bit, args.tetrahedral,
-            )
-        )
-
-    if args.command == "tile-ground-byte-audit":
-        raise SystemExit(
-            run_tile_ground_byte_audit(
-                args.plan, args.log, args.tile, args.radius, args.json,
-            )
-        )
-
-    if args.command == "tile-ground-isovalue-audit":
-        raise SystemExit(
-            run_tile_ground_isovalue_audit(
-                args.plan, args.log, args.tile,
-                args.json, args.include_6_bit,
-            )
-        )
-
-    if args.command == "tile-ground-normal-audit":
-        raise SystemExit(
-            run_tile_ground_normal_audit(
-                args.plan, args.log, args.tile, args.json,
-                args.include_6_bit,
-            )
-        )
-
-    if args.command == "tile-ground-slope-audit":
-        raise SystemExit(
-            run_tile_ground_slope_audit(
-                args.plan, args.log, args.tile, args.json,
-                args.include_6_bit,
-            )
-        )
-
-    if args.command == "tile-world-probe":
-        raise SystemExit(
-            run_tile_world_probe(
-                args.save, args.tile, args.world, args.node,
-                args.edge, args.density_bits, args.match_tolerance,
-                args.json, args.output,
-            )
-        )
-
-    if args.command == "tile-voxel-space":
-        raise SystemExit(
-            run_tile_voxel_space(
-                args.tile,
-                args.density_threshold,
-                args.json,
-                args.density_bits,
-            )
-        )
-
-    if args.command == "tile-object-probe":
-        raise SystemExit(
-            run_tile_object_probe(
-                args.tile,
-                args.examples,
-                args.json,
-                args.from_socket,
-                args.to_socket,
-                args.radius,
-                args.density_bits,
-            )
-        )
-
-    if args.command == "tile-voxel-walk":
-        raise SystemExit(
-            run_tile_voxel_walk(
-                args.tile,
-                args.from_socket,
-                args.to_socket,
-                args.density_threshold,
-                args.headroom,
-                args.max_step,
-                args.json,
-                args.elevation_details,
-                args.density_bits,
-                args.socket_radius,
-                args.max_surface_gradient,
-            )
-        )
-
-    if args.command == "tile-chunk-probe":
-        raise SystemExit(
-            run_tile_chunk_probe(
-                args.tile,
-                args.kind,
-                args.cell,
-                args.full_hex,
-                args.json,
-            )
-        )
-
-    if args.command == "portal-probe":
-        raise SystemExit(
-            run_portal_probe(
-                args.save,
-                args.world,
-                args.portal_id,
-                args.json,
-            )
-        )
-
-    if args.command == "portal-compare":
-        raise SystemExit(
-            run_portal_compare(
-                args.save,
-                args.world,
-                args.side,
-                args.json,
-            )
-        )
-
-    if args.command == "worlds":
-        raise SystemExit(run_worlds(args.save, args.json))
-
-    if args.command == "graph":
-        raise SystemExit(
-            run_graph(
-                args.save,
-                args.underground,
-                args.json,
-            )
-        )
-
-    if args.command == "terrain":
-        raise SystemExit(
-            run_terrain(
-                args.save,
-                args.underground,
-                args.json,
-            )
-        )
-
-    if args.command == "terrain-probe":
-        raise SystemExit(
-            run_terrain_probe(
-                args.save,
-                args.world,
-                args.limit,
-                args.max_offset,
-                args.json,
-            )
-        )
-
-    if args.command == "terrain-structure":
-        raise SystemExit(
-            run_terrain_structure(
-                args.save,
-                args.world,
-                args.limit,
-                args.examples,
-                args.json,
-            )
-        )
-
-    if args.command == "terrain-layout":
-        raise SystemExit(
-            run_terrain_layout(
-                args.save,
-                args.world,
-                args.limit,
-                args.min_offset,
-                args.max_offset,
-                args.top,
-                args.z_limit,
-                args.json,
-            )
-        )
-
-    if args.command == "terrain-chunks":
-        raise SystemExit(
-            run_terrain_chunks(
-                args.save,
-                args.world,
-                args.limit,
-                args.examples,
-                args.json,
-            )
-        )
-
-    if args.command == "terrain-map":
-        raise SystemExit(
-            run_terrain_map(
-                args.save,
-                args.world,
-                args.output,
-                args.limit,
-            )
-        )
-
-    if args.command == "terrain-decode":
-        raise SystemExit(
-            run_terrain_decode(
-                args.save,
-                args.world,
-                args.limit,
-                args.examples,
-                args.json,
-            )
-        )
-
-    if args.command == "terrain-payload":
-        raise SystemExit(
-            run_terrain_payload(
-                args.save,
-                args.world,
-                args.limit,
-                args.max_offset,
-                args.examples,
-                args.json,
-            )
-        )
-
-    if args.command == "terrain-tree-probe":
-        raise SystemExit(
-            run_terrain_tree_probe(
-                args.save,
-                args.world,
-                args.limit,
-                args.max_depth,
-                args.top,
-                args.json,
-            )
-        )
-
-    if args.command == "terrain-codec-probe":
-        raise SystemExit(
-            run_terrain_codec_probe(
-                args.save,
-                args.world,
-                args.limit,
-                args.max_body_offset,
-                args.top,
-                args.json,
-            )
-        )
-
-    if args.command == "terrain-mask-probe":
-        raise SystemExit(
-            run_terrain_mask_probe(
-                args.save,
-                args.world,
-                args.limit,
-                args.max_offset,
-                args.top,
-                args.json,
-            )
-        )
-
-    if args.command == "terrain-density-probe":
-        raise SystemExit(
-            run_terrain_density_probe(
-                args.save,
-                args.world,
-                args.limit,
-                args.max_byte_offset,
-                args.max_pairs,
-                args.top,
-                args.json,
-            )
-        )
-
-    if args.command == "terrain-data-probe":
-        raise SystemExit(
-            run_terrain_data_probe(
-                args.save,
-                args.world,
-                args.limit,
-                args.examples,
-                args.json,
-            )
-        )
-
-    if args.command == "terrain-data":
-        raise SystemExit(
-            run_terrain_data(
-                args.save,
-                args.world,
-                args.limit,
-                args.examples,
-                args.json,
-            )
-        )
-
-    if args.command == "terrain-data-structure":
-        raise SystemExit(
-            run_terrain_data_structure(
-                args.save,
-                args.world,
-                args.limit,
-                args.examples,
-                args.depth,
-                args.max_items,
-                args.json,
-            )
-        )
-
-    if args.command == "underground-tunnels":
-        raise SystemExit(
-            run_underground_tunnels(
-                args.save,
-                args.world,
-                args.limit,
-                args.json,
-            )
-        )
-
-    if args.command == "underground-map":
-        raise SystemExit(
-            run_underground_map(
-                args.save,
-                args.world,
-                args.output,
-                args.limit,
-            )
-        )
-
-    if args.command == "underground-graph":
-        raise SystemExit(
-            run_underground_graph(
-                args.save,
-                args.world,
-                args.limit,
-                args.region_tolerance,
-                args.endpoint_tolerance,
-                args.top,
-                args.json,
-            )
-        )
-
-    if args.command == "underground-tiles":
-        raise SystemExit(
-            run_underground_tiles(
-                args.save,
-                args.world,
-                args.limit,
-                args.top,
-                args.json,
-            )
-        )
-
-    if args.command == "underground-layout":
-        raise SystemExit(
-            run_underground_layout(
-                args.save,
-                args.world,
-                args.limit,
-                args.json,
-            )
-        )
-
-    if args.command == "underground-topology":
-        raise SystemExit(
-            run_underground_topology(
-                args.save,
-                args.world,
-                args.limit,
-                args.top,
-                args.json,
-            )
-        )
-
-    if args.command == "underground-portals":
-        raise SystemExit(
-            run_underground_portals(
-                args.save,
-                args.world,
-                args.limit,
-                args.attach_tolerance,
-                args.top,
-                args.json,
-            )
-        )
-
-    if args.command == "underground-node":
-        raise SystemExit(
-            run_underground_node(
-                args.save,
-                args.world,
-                args.node,
-                args.limit,
-                args.attach_tolerance,
-                args.tile,
-                args.socket_match_tolerance,
-                args.json,
-            )
-        )
-
-    if args.command == "underground-navigation":
-        raise SystemExit(
-            run_underground_navigation(
-                args.save,
-                args.world,
-                args.limit,
-                args.attach_tolerance,
-                args.min_template_placements,
-                args.cluster_step,
-                args.match_tolerance,
-                args.top,
-                args.json,
-            )
-        )
-
-    if args.command == "underground-route":
-        raise SystemExit(
-            run_underground_route(
-                args.save,
-                args.world,
-                args.limit,
-                args.node,
-                args.tag,
-                args.tunnel,
-                args.include_vertical_contacts,
-                args.json,
-            )
-        )
-
-    if args.command == "underground-route-map":
-        raise SystemExit(
-            run_underground_route_map(
-                args.save,
-                args.world,
-                args.output,
-                args.limit,
-                args.node,
-                args.tag,
-                args.tunnel,
-                args.include_vertical_contacts,
-            )
-        )
-
-    if args.command == "schema":
-        raise SystemExit(run_schema(args.save, args.table))
-
-    if args.command == "sample":
-        raise SystemExit(run_sample(args.save, args.table, args.limit))
-
+    handler, destinations = _command_handlers()[args.command]
+    raise SystemExit(handler(*(getattr(args, name) for name in destinations)))
 
 if __name__ == "__main__":
     main()
