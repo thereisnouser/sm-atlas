@@ -453,3 +453,56 @@ def test_lane_holdout_rejects_repeated_and_inconsistent_source_indexes():
     b["samples"] = b["samples"][:-1]
     with pytest.raises(ValueError, match="differ"):
         _leave_one_track_out_diagnostic([a, b], planned)
+
+
+
+def test_tetrahedral_affine_plane_and_literal_ff():
+    from sm_atlas.ground_tetrahedral import tetrahedral_floor_crossings
+
+    dims = (2, 2, 2)
+    # Affine scalar density 12 + 2*x - 2*y - 8*z.
+    volume = bytearray(12 + 2*x - 2*y - 8*z
+                       for x in range(2) for y in range(2) for z in range(2))
+    options = dict(local_x=0.75, local_y=0.25, z_min=0, z_max=1,
+                   bits=4, sample_shift_x=0, sample_shift_y=0,
+                   sample_shift_z=0)
+    written = bytearray([1]) * 8
+    assert tetrahedral_floor_crossings(
+        volume, dims, written=written, **options
+    ) == [0.625]
+    # All tetrahedral vertices needed along this ray are missing.
+    assert tetrahedral_floor_crossings(
+        volume, dims, written=bytearray(8), **options
+    ) == []
+    # Literal FF may be a recorded value; no assumption of missingness.
+    volume = bytearray([255, 0] * 4)
+    assert tetrahedral_floor_crossings(
+        volume, dims, written=written, **options
+    ) == [round(7/15, 6)]
+    assert tetrahedral_floor_crossings(volume, dims, **options) == []
+
+
+def test_tetrahedral_has_distinct_piecewise_linear_geometry():
+    from sm_atlas.ground_tetrahedral import tetrahedral_floor_crossings
+    from sm_atlas.ground_hypotheses import _candidate_floor_crossings
+
+    # Density only at one diagonal corner: tetrahedral and trilinear
+    # interpolation genuinely differ. Both use the same eight bytes.
+    volume = bytearray([15, 0, 0, 0, 0, 0, 0, 0])
+    opts = dict(local_x=0.25, local_y=0.25, z_min=0, z_max=1,
+                bits=4, sample_shift_x=0, sample_shift_y=0,
+                sample_shift_z=0, written=bytearray([1])*8)
+    assert tetrahedral_floor_crossings(volume, (2, 2, 2), **opts) == [
+        round(7/15, 6)
+    ]
+    assert _candidate_floor_crossings(volume, (2, 2, 2), **opts) != [
+        round(7/15, 6)
+    ]
+
+
+def test_tetrahedral_cli_requires_opt_in():
+    from sm_atlas.cli import build_parser
+    parser = build_parser()
+    base = ["tile-ground-hypotheses", "plan.json", "hits.log", "sample.tile"]
+    assert parser.parse_args(base).tetrahedral is False
+    assert parser.parse_args(base + ["--tetrahedral"]).tetrahedral is True

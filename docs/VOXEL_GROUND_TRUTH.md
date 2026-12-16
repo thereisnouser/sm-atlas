@@ -303,6 +303,51 @@ Even an apparent near-perfect match at these coordinates cannot
 distinguish different unseen packing or demonstrate a walkable route.
 Repeat on distinct tiles/terrain before making any general claims.
 
+## Fixed tetrahedral interpolation experiment (2026-12-16)
+
+The earlier coplanarity finding motivated a controlled change to the
+interpolation, keeping the same 16 combinations of low-4/low-5-bit
+density, midpoint and lattice origin. Instead of a trilinear scalar field,
+subdivide each unit cube into six tetrahedra along the fixed body diagonal
+(0,0,0) to (1,1,1). Within each tetrahedron the field is affine. Along a
+vertical ray, split at fractional heights equal to the fractional X and Y
+coordinates, and enumerate every falling threshold crossing in the same
+original planned ray interval. Missing records remain unknown.
+
+An independent local Python replay on the matching original private plan,
+log and tile confirmed the UUID, 15 upward ray hits, 99 decoded voxel
+records and full 49,152-voxel coverage within the tile dimensions. It
+reproduced the previous trilinear scores before changing interpolation.
+The same training-lane selection and median-bias correction were applied
+separately to each model family, with 5/5 held-out predictions per fold.
+
+| Held-out lane | Trilinear RMSE (m) | Tetrahedral RMSE (m) |
+| --- | ---: | ---: |
+| -0.5 m | 0.349436 | 0.326797 |
+| 0 m | 0.307177 | 0.332933 |
+| +0.5 m | 0.288024 | 0.355246 |
+
+Best uncorrected in-sample RMSE: 0.375980 m (trilinear) versus
+0.370666 m (tetrahedral). Both remain worse on every held-out lane than
+the previously measured training-only flat baseline. **Changing to this
+particular piecewise-affine interpolation does not fix the decoder.**
+This is neither a reconstruction of the game's triangle mesh nor a
+rejection of all possible triangulations, coordinate transforms, density
+encodings or meshing algorithms.
+
+To reproduce using the existing private files (no data uploads):
+
+```powershell
+sm-atlas tile-ground-hypotheses .\ground_plan.json .\atlas_ground_hits.log $tile
+sm-atlas tile-ground-hypotheses .\ground_plan.json .\atlas_ground_hits.log $tile --tetrahedral
+```
+
+The CLI mode remains experimental and opt-in. Its implementation is
+covered by synthetic tests. The real-data results above are from an
+independent local replay, not an execution of the installed CLI.
+Next obtain the already prepared wider off-grid physics observations;
+further tuning on the same small patch cannot establish generalization.
+
 ## Connected coplanar collision-raycast evidence (2026-11-06)
 
 A separate, read-only local analysis of the **same 15 original Drill2
