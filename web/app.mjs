@@ -5,8 +5,9 @@ import { FULL_MAP_VIEW } from "./map-camera.mjs";
 import { createMapViewport } from "./map-viewport.mjs";
 import { indexSavedObjects, searchSavedObjects,
   searchSavedObjectsAcrossWorlds } from "./map-search.mjs";
-import { availableElevationBands, elevationBand, placementOverlapsBand,
-  visibleTunnelPaths } from "./elevation-slice.mjs";
+import { placementOverlapsBand, visibleTunnelPaths } from "./elevation-slice.mjs";
+import { createElevationControls } from "./elevation-controls.mjs";
+import { createMapSelection } from "./map-selection.mjs";
 import { analyzeTunnelPlacementContacts } from "./tunnel-contacts.mjs";
 import { standaloneMapSvg } from "./map-export.mjs";
 import { createSaveWorkerClient } from "./save-worker-client.mjs";
@@ -20,11 +21,7 @@ let selected = null;
 let busy = false;
 let tunnelSelectionEpoch = 0;
 let activeGeometry = null;
-let selectedCaveGroupId = null;
-let selectedPocketIndex = null;
-let selectedPocketGroupId = null;
-let selectedPortalKey = null;
-let selectedTunnelId = null;
+const mapSelection = createMapSelection();
 let coverageEpoch = 0;
 let manuallySelectedWorld = false;
 let undergroundCoverage = new Map();
@@ -33,9 +30,12 @@ let globalSearchIndex = [];
 let globalIndexEpoch = 0;
 let globalIndexState = "idle";
 let pendingSearchTarget = null;
-let elevationBounds = null;
 const { disposeWorker, askWorker, inspectLocalSave } = createSaveWorkerClient();
 const { applyMapView, resetMapView, focusMap, bind: bindMapViewport } = createMapViewport($);
+const { resetElevationControls, configureElevationControls, activeElevationBand,
+  revealAllHeights, bind: bindElevationControls } = createElevationControls($, () => {
+  if (activeGeometry) drawTunnelMap(activeGeometry);
+});
 
 async function enableOfflineAccess() {
   const status = $("offline-status");
@@ -258,44 +258,6 @@ function downloadCurrentMap() {
   }
 }
 
-function resetElevationControls() {
-  elevationBounds = null;
-  $("height-mode").value = "all";
-  $("height-mode").disabled = true;
-  $("height-band").min = "0";
-  $("height-band").max = "0";
-  $("height-band").value = "0";
-  $("height-band").disabled = true;
-  $("height-band-label").textContent = "All saved heights";
-}
-
-function configureElevationControls(result) {
-  elevationBounds = availableElevationBands(result.tunnels || [], result.footprints || []);
-  $("height-mode").value = "all";
-  $("height-mode").disabled = !elevationBounds;
-  if (elevationBounds) {
-    $("height-band").min = String(elevationBounds.min);
-    $("height-band").max = String(elevationBounds.max);
-    $("height-band").value = String(elevationBounds.min);
-  }
-  updateElevationControls();
-}
-
-function updateElevationControls() {
-  const active = $("height-mode").value === "band" && Boolean(elevationBounds);
-  $("height-band").disabled = !active;
-  const band = active ? elevationBand(Number($("height-band").value)) : null;
-  $("height-band-label").textContent = band
-    ? "Saved Z " + band.low + " to " + band.high + " (16-unit slice)"
-    : "All saved heights";
-  if (activeGeometry) drawTunnelMap(activeGeometry);
-}
-
-function activeElevationBand() {
-  return $("height-mode").value === "band" && elevationBounds
-    ? elevationBand(Number($("height-band").value)) : null;
-}
-
 function focusSavedSearchResult(item) {
   if (!activeGeometry || !mapProjection) return false;
   // Validate against the active world, not stale results from a prior save.
@@ -305,16 +267,8 @@ function focusSavedSearchResult(item) {
     && candidate.y === item.y);
   if (!present) return false;
   // A result may be hidden by an unrelated height slice. Always reveal it.
-  if (activeElevationBand()) {
-    $("height-mode").value = "all";
-    updateElevationControls();
-  }
-  selectedTunnelId = item.kind === "tunnel" ? item.id : null;
-  selectedCaveGroupId = item.kind === "group" ? item.id : null;
-  selectedPocketIndex = item.kind === "pocket" ? item.index
-    : item.kind === "pocket-group" ? item.index : null;
-  selectedPocketGroupId = item.kind === "pocket-group" ? item.id : null;
-  selectedPortalKey = null;
+  revealAllHeights();
+  mapSelection.selectSearchResult(item);
   drawTunnelMap(activeGeometry);
   if (mapProjection) {
     const point = mapProjection(item.x, item.y);
@@ -499,7 +453,7 @@ function drawPortalCellLayer(root, result, groups, footprints, px, py, scale) {
   if (!$("show-portals").checked) return;
   for (const group of groups) {
     const count = group.endpoints.length;
-    const selectedCell = selectedPortalKey === portalKey(group);
+    const selectedCell = mapSelection.current.selectedPortalKey === portalKey(group);
     const box = svg("rect", {
       x: px(group.x).toFixed(2), y: py(group.y + group.depth).toFixed(2),
       width: Math.max(0.5, group.width * scale).toFixed(2),
@@ -517,11 +471,7 @@ function drawPortalCellLayer(root, result, groups, footprints, px, py, scale) {
       + " · records " + group.endpoints.map((p) => "#" + p.portalId).join(", ")
       + " · door positions in this cell are UNKNOWN"));
     const select = () => {
-      selectedPortalKey = portalKey(group);
-      selectedCaveGroupId = null;
-      selectedPocketIndex = null;
-      selectedPocketGroupId = null;
-      selectedTunnelId = null;
+      mapSelection.selectPortal(portalKey(group));
       drawTunnelMap(result);
     };
     box.addEventListener("click", select);
@@ -587,12 +537,12 @@ function drawTunnelMap(result) {
     for (const index of group.fragments) pocketFragmentToGroup.set(index, group);
   }
   const groupInfo = $("cave-group-info");
-  const selectedGroup = groups.find((g) => g.id === selectedCaveGroupId);
-  const selectedPocket = footprints[selectedPocketIndex];
-  const selectedPocketGroup = pocketGroups.find((g) => g.id === selectedPocketGroupId);
+  const selectedGroup = groups.find((g) => g.id === mapSelection.current.selectedCaveGroupId);
+  const selectedPocket = footprints[mapSelection.current.selectedPocketIndex];
+  const selectedPocketGroup = pocketGroups.find((g) => g.id === mapSelection.current.selectedPocketGroupId);
   const selectedPortalGroup = portalGroups.find((group) =>
-    portalKey(group) === selectedPortalKey);
-  const selectedTunnel = tunnels.find((t) => t.id === selectedTunnelId);
+    portalKey(group) === mapSelection.current.selectedPortalKey);
+  const selectedTunnel = tunnels.find((t) => t.id === mapSelection.current.selectedTunnelId);
   const contacts = selectedTunnel
     ? analyzeTunnelPlacementContacts(selectedTunnel, footprints, groups, pocketGroups)
     : null;
@@ -759,9 +709,9 @@ function drawTunnelMap(result) {
       class: "saved-footprint " + item.kind
         + (touchingXYZ.has(index) ? " line-contact-xyz"
           : projectedOnly.has(index) ? " line-projection-only" : "")
-        + (group && group.id === selectedCaveGroupId ? " group-selected" : "")
-        + (item.kind === "pocket" && (selectedPocketIndex === index
-          || (pocketGroup && pocketGroup.id === selectedPocketGroupId))
+        + (group && group.id === mapSelection.current.selectedCaveGroupId ? " group-selected" : "")
+        + (item.kind === "pocket" && (mapSelection.current.selectedPocketIndex === index
+          || (pocketGroup && pocketGroup.id === mapSelection.current.selectedPocketGroupId))
           ? " placement-selected" : ""),
       tabindex: "0", role: "button",
       "aria-label": item.kind === "pocket"
@@ -781,11 +731,7 @@ function drawTunnelMap(result) {
       + (group ? " · logical group #" + group.id : "")
       + (pocketGroup ? " · logical pocket #" + pocketGroup.id : "")));
     const choose = () => {
-      selectedCaveGroupId = group?.id || null;
-      selectedPocketIndex = item.kind === "pocket" ? index : null;
-      selectedPocketGroupId = item.kind === "pocket" ? (pocketGroup?.id ?? null) : null;
-      selectedPortalKey = null;
-      selectedTunnelId = null;
+      mapSelection.selectPlacement(item, index, group, pocketGroup);
       drawTunnelMap(result);
     };
     box.addEventListener("click", choose);
@@ -808,7 +754,7 @@ function drawTunnelMap(result) {
         y: py(group.y + group.depth).toFixed(2),
         width: Math.max(0.5, group.width * scale).toFixed(2),
         height: Math.max(0.5, group.depth * scale).toFixed(2),
-        class: "cave-group" + (group.id === selectedCaveGroupId ? " active" : ""),
+        class: "cave-group" + (group.id === mapSelection.current.selectedCaveGroupId ? " active" : ""),
         role: "button", tabindex: "0",
         "aria-label": "Inspect logical placement group " + group.id,
       });
@@ -818,11 +764,7 @@ function drawTunnelMap(result) {
         + " · " + group.fragmentCount + " adjacent cells, tile index "
         + group.tileIndex + " · rectangular extents only; room interior unverified"));
       const choose = () => {
-        selectedCaveGroupId = group.id;
-        selectedPocketIndex = null;
-        selectedPocketGroupId = null;
-        selectedPortalKey = null;
-        selectedTunnelId = null;
+        mapSelection.selectCaveGroup(group);
         drawTunnelMap(result);
       };
       outline.addEventListener("click", choose);
@@ -851,7 +793,7 @@ function drawTunnelMap(result) {
         y: py(group.y + group.depth).toFixed(2),
         width: Math.max(0.5, group.width * scale).toFixed(2),
         height: Math.max(0.5, group.depth * scale).toFixed(2),
-        class: "pocket-group" + (group.id === selectedPocketGroupId ? " active" : ""),
+        class: "pocket-group" + (group.id === mapSelection.current.selectedPocketGroupId ? " active" : ""),
         role: "button", tabindex: "0",
         "aria-label": "Inspect logical pocket placement " + group.id,
       });
@@ -859,11 +801,7 @@ function drawTunnelMap(result) {
         + " · " + group.asset.name + " · " + group.fragmentCount
         + " fragments · stored rectangular extent only"));
       const choose = () => {
-        selectedCaveGroupId = null;
-        selectedPocketIndex = group.fragments[0];
-        selectedPocketGroupId = group.id;
-        selectedPortalKey = null;
-        selectedTunnelId = null;
+        mapSelection.selectPocketGroup(group);
         drawTunnelMap(result);
       };
       outline.addEventListener("click", choose);
@@ -887,7 +825,7 @@ function drawTunnelMap(result) {
       + "," + py(y).toFixed(1)).join(" ");
     const path = svg("polyline", {
       points: coordinates, class: "tunnel-line"
-        + (selectedTunnelId === tunnel.id ? " active" : ""),
+        + (mapSelection.current.selectedTunnelId === tunnel.id ? " active" : ""),
       "data-tunnel-id": tunnel.id, role: "button", tabindex: "0",
       "aria-label": "Inspect saved tunnel " + tunnel.id + ", " + tunnel.type,
     });
@@ -897,11 +835,7 @@ function drawTunnelMap(result) {
         : " · " + tunnel.length.toFixed(1) + " saved-coordinate units")
       + " · centerline only, not verified walkability"));
     const choose = () => {
-      selectedTunnelId = tunnel.id;
-      selectedCaveGroupId = null;
-      selectedPocketIndex = null;
-      selectedPocketGroupId = null;
-      selectedPortalKey = null;
+      mapSelection.selectTunnel(tunnel);
       drawTunnelMap(result);
     };
     path.addEventListener("click", choose);
@@ -924,11 +858,7 @@ async function loadSelectedTunnels() {
   mapProjection = null;
   resetElevationControls();
   updateObjectSearch();
-  selectedCaveGroupId = null;
-  selectedPocketIndex = null;
-  selectedPocketGroupId = null;
-  selectedPortalKey = null;
-  selectedTunnelId = null;
+  mapSelection.clear();
   $("cave-group-info").textContent = "Select a saved placement, portal or tunnel to inspect it.";
   const world = save?.worlds.find((item) => item.id === selected);
   const root = $("tunnel-map");
@@ -1078,8 +1008,7 @@ async function loadSave(file) {
 
 $("map-search-input").addEventListener("input", updateObjectSearch);
 $("map-search-scope").addEventListener("change", updateObjectSearch);
-$("height-mode").addEventListener("change", updateElevationControls);
-$("height-band").addEventListener("input", updateElevationControls);
+bindElevationControls();
 $("map-search-category").addEventListener("change", updateObjectSearch);
 $("map-export-svg").addEventListener("click", downloadCurrentMap);
 
