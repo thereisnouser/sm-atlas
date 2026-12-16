@@ -14,7 +14,7 @@ from statistics import mean
 from .ground_density import inspect_ground_density
 from .ground_hypotheses import _interpolated_layer
 from .ground_truth import compare_ground_observations
-from .tile_voxel_space import _dimensions, _load_density_bytes
+from .tile_density import _dimensions, _load_density_bytes
 
 
 DIFFERENCE_STEP_M = 0.01

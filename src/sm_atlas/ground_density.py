@@ -12,8 +12,7 @@ from uuid import UUID
 
 from .ground_truth import compare_ground_observations
 from .tile_file import probe_tile
-from .tile_voxel_space import _dimensions, _load_density_bytes
-from .tile_voxel_walk import _surface_sample_height
+from .tile_density import _dimensions, _load_density_bytes, _surface_sample_height
 from .tile_world import world_to_tile
 from .underground_topology import LayoutNode
 

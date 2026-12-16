@@ -5,13 +5,18 @@
 ```text
 sm-atlas/
   web/                  browser product and static build
-    app.mjs             UI orchestration, SVG map, search and state
+    app.mjs             application lifecycle and module coordination
     save-worker.js      local SQLite lifetime, request dispatch, layout cache
     save-worker-client.mjs
                         Worker lifecycle, request correlation and transfer lists
     save-reader.mjs     binary save and world/portal decoding
     tunnel-reader.mjs   saved underground record decoding
-    *.mjs               map geometry, groups, layers, search, export
+    map-renderer.mjs    saved SVG map and inspection panels
+    world-navigation.mjs
+                        world list, graph and details
+    search-controller.mjs
+                        search UI and index lifetime
+    *.mjs               geometry, camera, selection, layers, search, export
     tests/              Node regression tests
   src/sm_atlas/         independent Python inspection and research CLI
     formats/            generic binary codecs
@@ -20,6 +25,7 @@ sm-atlas/
                         saved world/portal model
     underground_*.py    saved underground structure and candidate graphs
     terrain_*.py        surface/voxel inspection and experimental probes
+    tile_density.py     shared density byte access and experimental sample primitive
     tile_*.py           tile file decoding, transforms and candidate geometry
     ground_*.py         game-physics evidence and experimental hypotheses
     cli.py              command parsing and orchestration
@@ -83,7 +89,7 @@ coordinates. See [status](STATUS.md) for which checks actually ran.
   probe outputs stay local. Game hooks require explicit opt-in, test-save
   copies, backups and verified rollback.
 
-## Technical debt and refactoring order
+## Module boundaries and maintenance
 
 The Python CLI has a compact central dispatch module; terrain command registration
 and handlers now live in `cli_commands/terrain.py`; the ground-physics
@@ -107,13 +113,22 @@ as a cohesive composition root. These are working modules, not disposable experi
 PRs without changing command names, public import paths, save decoding
 contracts or static build behavior.
 
-1. Separate Python command families (world/save, underground, tile/terrain,
-   ground physics) behind existing CLI entry points.
-2. Extract browser UI state, map rendering and search orchestration into
-   focused modules; keep the Worker message contract stable.
-3. Group research modules by domain when dependency boundaries are clear;
-   preserve compatibility where required.
+Python domain boundaries follow actual dependencies:
 
-Do not do a mass move just for cosmetic directory names. The CLI and browser
-boundary refactors are implemented; further domain organization should be
-justified by dependency boundaries and compatibility, not line counts.
+- `formats/`, `database.py` and `tile_file.py` provide binary/read-only foundations.
+- `worlds.py`, `portals.py` and `world_graph.py` model saved world records.
+- `terrain_*.py` decodes and inspects terrain records; underground decoding
+  also uses the ScriptData envelope and Lua value format from this area.
+- `underground_*.py` models saved structures, groups, maps and explicitly
+  experimental topology/routes. Tile-world transforms depend on its layout.
+- `tile_density.py` owns shared byte loading, occupancy, filename dimensions
+  and experimental vertical iso-crossing sampling. Voxel connectivity,
+  candidate routing and ground evidence use these primitives directly.
+- `ground_*.py` compares measured observations and candidate models;
+  `ground_hook.py` and `ground_log_extract.py` are explicit experiment adapters.
+
+Existing private helper import names in `tile_voxel_space.py` and
+`tile_voxel_walk.py` are retained for compatibility. Cross-domain imports
+are real dependencies, not a reason to duplicate decoders or mass-move
+files behind cosmetic aliases. Keep stable module paths until a specific
+boundary warrants extraction. CLI and browser decomposition are implemented.

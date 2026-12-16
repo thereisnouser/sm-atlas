@@ -10,7 +10,7 @@ from math import floor
 from pathlib import Path
 
 from .ground_density import inspect_ground_density
-from .tile_voxel_space import _dimensions, _load_density_bytes
+from .tile_density import _dimensions, _load_density_bytes
 
 
 def _nearby_columns(samples: list[dict], dims: tuple[int, int, int],
