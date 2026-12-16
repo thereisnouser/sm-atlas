@@ -93,11 +93,12 @@ commands live in `cli_commands/tile.py`; underground commands live in
 live in `cli_commands/save.py`. All handlers and registration are now
 separated from the central CLI, which uses an explicit command-to-handler
 and positional-argument registry. The browser UI
-combines application state and map rendering in `app.mjs`; Worker lifecycle
+coordinates application state in `app.mjs`; Worker lifecycle
 and request correlation live in `save-worker-client.mjs`. Viewport state,
 zoom, pointer drag and focus live in `map-viewport.mjs`; saved-Z controls
 and selected-object state live in `elevation-controls.mjs` and
-`map-selection.mjs`. Both are
+`map-selection.mjs`. SVG geometry rendering and saved-object inspection
+panels live in `map-renderer.mjs` with explicit application callbacks. Both are
 working code, not disposable experiments. Refactor in isolated, tested
 PRs without changing command names, public import paths, save decoding
 contracts or static build behavior.
