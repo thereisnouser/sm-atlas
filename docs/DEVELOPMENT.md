@@ -85,7 +85,8 @@ coordinates. See [status](STATUS.md) for which checks actually ran.
 
 The Python CLI still has a large central module; terrain command registration
 and handlers now live in `cli_commands/terrain.py`; the ground-physics
-commands live in `cli_commands/ground.py`. The browser UI
+commands live in `cli_commands/ground.py`; tile inspection and geometry
+commands live in `cli_commands/tile.py`. The browser UI
 combines application state and map rendering in `app.mjs`. Both are
 working code, not disposable experiments. Refactor in isolated, tested
 PRs without changing command names, public import paths, save decoding
