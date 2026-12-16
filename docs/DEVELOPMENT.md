@@ -85,7 +85,7 @@ coordinates. See [status](STATUS.md) for which checks actually ran.
 
 ## Technical debt and refactoring order
 
-The Python CLI still has a large central module; terrain command registration
+The Python CLI has a compact central dispatch module; terrain command registration
 and handlers now live in `cli_commands/terrain.py`; the ground-physics
 commands live in `cli_commands/ground.py`; tile inspection and geometry
 commands live in `cli_commands/tile.py`; underground commands live in
@@ -94,7 +94,8 @@ live in `cli_commands/save.py`. All handlers and registration are now
 separated from the central CLI, which uses an explicit command-to-handler
 and positional-argument registry. The browser UI
 combines application state and map rendering in `app.mjs`; Worker lifecycle
-and request correlation now live in `save-worker-client.mjs`. Both are
+and request correlation live in `save-worker-client.mjs`. Viewport state,
+zoom, pointer drag and focus live in `map-viewport.mjs`. Both are
 working code, not disposable experiments. Refactor in isolated, tested
 PRs without changing command names, public import paths, save decoding
 contracts or static build behavior.
