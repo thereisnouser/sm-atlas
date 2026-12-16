@@ -9,6 +9,7 @@ import { availableElevationBands, elevationBand, placementOverlapsBand,
   visibleTunnelPaths } from "./elevation-slice.mjs";
 import { analyzeTunnelPlacementContacts } from "./tunnel-contacts.mjs";
 import { standaloneMapSvg } from "./map-export.mjs";
+import { createSaveWorkerClient } from "./save-worker-client.mjs";
 
 const $ = (id) => document.getElementById(id);
 const ns = "http://www.w3.org/2000/svg";
@@ -17,8 +18,6 @@ let save = null;
 let graph = null;
 let selected = null;
 let busy = false;
-let saveWorker = null;
-let requestNumber = 0;
 let tunnelSelectionEpoch = 0;
 let activeGeometry = null;
 let selectedCaveGroupId = null;
@@ -37,7 +36,7 @@ let globalIndexEpoch = 0;
 let globalIndexState = "idle";
 let pendingSearchTarget = null;
 let elevationBounds = null;
-const requests = new Map();
+const { disposeWorker, askWorker, inspectLocalSave } = createSaveWorkerClient();
 
 async function enableOfflineAccess() {
   const status = $("offline-status");
@@ -1069,51 +1068,6 @@ function showSave(data, fileName) {
       + " portal links refer to unavailable world definitions.");
   }
   $("warnings").textContent = warnings.join(" · ");
-}
-
-function disposeWorker(reason = "Previous save closed") {
-  if (saveWorker) {
-    saveWorker.terminate();
-    saveWorker = null;
-  }
-  for (const pending of requests.values()) pending.reject(new Error(reason));
-  requests.clear();
-}
-
-function askWorker(payload, transfer = []) {
-  if (!saveWorker) {
-    return Promise.reject(new Error("Local save reader is not available"));
-  }
-  return new Promise((resolve, reject) => {
-    const requestId = ++requestNumber;
-    requests.set(requestId, { resolve, reject });
-    try {
-      saveWorker.postMessage({ ...payload, requestId }, transfer);
-    } catch (error) {
-      requests.delete(requestId);
-      reject(error);
-    }
-  });
-}
-
-function inspectLocalSave(buffer) {
-  disposeWorker();
-  saveWorker = new Worker(new URL("./save-worker.js", import.meta.url));
-  saveWorker.onmessage = ({ data }) => {
-    const pending = requests.get(data?.requestId);
-    if (!pending) return;
-    requests.delete(data.requestId);
-    if (data.type === "error") pending.reject(new Error(data.message));
-    else pending.resolve(data.result);
-  };
-  saveWorker.onerror = (event) => {
-    event.preventDefault();
-    disposeWorker("Local save reader failed to load or execute");
-  };
-  saveWorker.onmessageerror = () => {
-    disposeWorker("Local save reader returned invalid data");
-  };
-  return askWorker({ type: "read", buffer }, [buffer]);
 }
 
 async function loadSave(file) {
