@@ -16,3 +16,21 @@ web/node_modules/
 
 # Generated only by local/CI browser smoke tests
 web/smoke-result.png
+
+# Local research artifacts: keep authentic inputs and probe outputs out of Git.
+*.db-wal
+*.db-shm
+*.db-journal
+*.sqlite
+*.sqlite3
+*.tile
+*.log
+*.bak
+ground_plan*.json
+ground_grid_plan*.json
+ground_comparison*.json
+ground_byte_audit*.json
+ground_hypotheses*.json
+atlas_ground*.lua
+/private/
+/research-local/

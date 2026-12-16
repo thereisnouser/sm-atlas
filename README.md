@@ -1,42 +1,49 @@
 # SM Atlas
 
-**A local-first world explorer for Scrap Mechanic Survival.**
+**A browser-first, local-first world explorer for Scrap Mechanic Survival.**
 
-SM Atlas aims to turn a Survival `save.db` into an interactive, searchable browser map of the **whole world**: underground mines, entrances, tunnels, surface terrain, POIs, vehicles, creations and save metadata. The underground explorer is our first differentiating feature; the all-in-one save explorer is the final product.
+Open a local `save.db` to discover saved worlds, portal relationships and
+underground structures without uploading the save. The long-term goal is
+one explorer for the entire Survival world, not only mines.
 
-**Planned player experience:** open a website, choose a local save, explore it without uploading data or installing multiple utilities. The preferred direction is browser-side SQLite/WASM, Web Workers and static hosting without an unnecessary backend.
+**Status: development preview; no public release or hosted production site.**
 
-## Current state
+## What works
 
-This repository currently contains a **Python research and inspection CLI**, not a finished browser application. It can inspect local saves, saved worlds and portal connections, and investigate underground tiles and candidate routes.
+- Local SQLite/WASM save loading in a Web Worker.
+- World discovery, saved portal links and underground world selection.
+- Saved tunnel centerlines and cave/pocket placement bounds, with catalog
+  labels where known.
+- Pan/zoom, height filtering, object and tunnel search, contact inspection
+  and standalone SVG export.
+- Offline reopening after a successful first visit on HTTPS/localhost.
 
-Real game raycasts have verified a small cave-ground patch, but **the exact voxel collision decoder, player walkability and reliable cave-floor routing are not established**. Experimental voxel outputs must not be presented as confirmed routes.
+The map shows saved structural evidence, **not verified cave interiors,
+physical entrances or traversable routes**. See the [feature status](docs/STATUS.md)
+for the exact evidence and outstanding validation.
 
-## Browser prototype
+## Run the browser preview locally
 
-An early [browser world viewer](web/) now reads local `save.db` files with SQLite WASM and displays discovered worlds and saved portal relationships. It is a **research preview**, not a complete cave map or a hosted public release.
-
-To build the static browser preview (Node.js 22+), run `cd web && npm ci && npm run build`, then start `python -m http.server 8000 --directory dist` from the `web` directory and open `http://localhost:8000`. A built preview can be served as static files with no backend, CDN dependency or save uploads. Save parsing takes place inside a Web Worker. Authentic-game-save and offline/PWA testing are still pending.
-
-## Research CLI
-
-Requires Python 3.12+.
+Requires Node.js 22+ and Python 3.12+ for the local static server.
 
 ```bash
-python -m pip install -e ".[dev]"
-sm-atlas --help
-sm-atlas saves
-sm-atlas worlds path/to/save.db
-sm-atlas graph path/to/save.db
-python -m pytest -q
+cd web
+npm ci
+npm run build
+python -m http.server 8000 --directory dist
 ```
 
-Original Survival saves are read-only. Some optional **explicitly requested** in-game probes temporarily edit installed game scripts; see the safety and rollback procedure in the research documentation before using them.
+Open http://localhost:8000 and choose a local save. The browser build contains
+its SQLite runtime; no save-upload service or runtime CDN is required.
+Python is not required by players once the static site is hosted.
 
-## Project documents
+## Project documentation
 
-- [Product vision and original version roadmap](docs/PRODUCT_VISION.md) — long-term product scope and principles.
-- [Active roadmap and decisions](docs/ROADMAP.md) — current status, next milestone, acceptance criteria and priorities.
-- [Underground ground-truth research](docs/VOXEL_GROUND_TRUTH.md) — experimental evidence, protocols and limitations.
+- [Product vision](docs/PRODUCT_VISION.md) — the intended product and scope.
+- [Status](docs/STATUS.md) — implemented, verified and unresolved features.
+- [Roadmap](docs/ROADMAP.md) — delivery milestones and acceptance criteria.
+- [Development guide](docs/DEVELOPMENT.md) — setup, repository layout and tests.
+- [Research](docs/VOXEL_GROUND_TRUTH.md) — experimental cave physics and safe reproduction.
 
-SM Atlas is an unofficial community project and is not affiliated with Axolot Games.
+SM Atlas is an unofficial community project and is not affiliated with
+Axolot Games. See [third-party notices](THIRD_PARTY_NOTICES.md).
