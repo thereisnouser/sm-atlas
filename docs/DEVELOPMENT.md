@@ -21,6 +21,7 @@ sm-atlas/
     tile_*.py           tile file decoding, transforms and candidate geometry
     ground_*.py         game-physics evidence and experimental hypotheses
     cli.py              command parsing and orchestration
+    cli_commands/       extracted command-family registration and handlers
   tests/                Python regression tests
   scripts/              catalog generation, parity and browser acceptance
   docs/                 public product, status, roadmap and research index
@@ -82,7 +83,8 @@ coordinates. See [status](STATUS.md) for which checks actually ran.
 
 ## Technical debt and refactoring order
 
-The current Python CLI is a large single module, and the browser UI
+The Python CLI still has a large central module; terrain command registration
+and handlers now live in `cli_commands/terrain.py`. The browser UI
 combines application state and map rendering in `app.mjs`. Both are
 working code, not disposable experiments. Refactor in isolated, tested
 PRs without changing command names, public import paths, save decoding
