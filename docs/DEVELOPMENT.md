@@ -98,7 +98,9 @@ and request correlation live in `save-worker-client.mjs`. Viewport state,
 zoom, pointer drag and focus live in `map-viewport.mjs`; saved-Z controls
 and selected-object state live in `elevation-controls.mjs` and
 `map-selection.mjs`. SVG geometry rendering and saved-object inspection
-panels live in `map-renderer.mjs` with explicit application callbacks. Both are
+panels live in `map-renderer.mjs` with explicit application callbacks.
+Search indexing, results and cross-world focus live in `search-controller.mjs`;
+`map-search.mjs` remains the shared pure indexing and matching module. Both are
 working code, not disposable experiments. Refactor in isolated, tested
 PRs without changing command names, public import paths, save decoding
 contracts or static build behavior.
