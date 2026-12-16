@@ -31,6 +31,8 @@ h1 span { color: var(--accent); }
 .upload-subtitle { color: var(--muted); font-size: 12px; margin-bottom: 17px; }
 .browse-button { cursor: pointer; background: var(--accent); color: #171c21; padding: 10px 20px; border-radius: 7px; font-weight: 800; font-size: 12px; }
 .browse-button:hover { background: #ffbe79; }
+.upload-panel:has(#save-input:focus-visible) .browse-button { outline: 2px solid var(--accent); outline-offset: 3px; }
+.upload-panel[aria-busy="true"] .browse-button { cursor: wait; opacity: .65; }
 .browse-button span { margin-left: 12px; }
 #save-input { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; }
 .upload-footnote { color: #788896; font-size: 9px; letter-spacing: .16em; margin-top: 18px; }

@@ -193,6 +193,15 @@ def main() -> None:
     with tempfile.TemporaryDirectory(prefix="sm-atlas-browser-smoke-") as directory:
         save = Path(directory) / "synthetic_test.db"
         make_synthetic_save(save)
+        invalid = Path(directory) / "not_a_save.db"
+        invalid.write_bytes(b"not SQLite" * 20)
+        unrelated = Path(directory) / "unrelated.db"
+        db = sqlite3.connect(unrelated)
+        try:
+            db.execute("CREATE TABLE unrelated (id INTEGER)")
+            db.commit()
+        finally:
+            db.close()
         handler = partial(SimpleHTTPRequestHandler, directory=str(WEB / "dist"))
         server = ThreadingHTTPServer(("127.0.0.1", 0), handler)
         thread = Thread(target=server.serve_forever, daemon=True)
@@ -209,6 +218,12 @@ def main() -> None:
                     page.on("request", lambda request: offsite.append(request.url)
                             if not request.url.startswith(url + "/") else None)
                     page.goto(url, wait_until="load")
+                    # The hidden native file input must expose a visible keyboard focus ring.
+                    page.keyboard.press("Tab")
+                    assert page.locator("#save-input").evaluate(
+                        "input => input === document.activeElement")
+                    assert page.locator(".browse-button").evaluate(
+                        "label => getComputedStyle(label).outlineStyle") == "solid"
                     page.locator("#save-input").set_input_files(str(save))
                     page.locator("#stat-worlds").get_by_text("3", exact=True).wait_for()
                     page.locator("#stat-underground").get_by_text("2", exact=True).wait_for()
@@ -432,6 +447,23 @@ def main() -> None:
                         has_text="D6 Drill2").click()
                     page.locator("#tunnel-map .tunnel-line").first.wait_for(
                         timeout=30000)
+                    # A rejected replacement must hide the old explorer and permit retry.
+                    for bad_save, message in (
+                        (invalid, "This is not a SQLite save.db file"),
+                        (unrelated, "GenericData table is missing"),
+                    ):
+                        page.locator("#save-input").set_input_files(str(bad_save))
+                        page.locator("#message.error").get_by_text(
+                            message, exact=False).wait_for(timeout=30000)
+                        page.locator("#explorer").wait_for(state="hidden")
+                        assert page.locator("#save-input").is_enabled()
+                        assert page.locator("#save-input").input_value() == ""
+                        assert page.locator('#drop-zone[aria-busy="true"]').count() == 0
+                        page.locator("#save-input").set_input_files(str(save))
+                        page.locator("#explorer").wait_for(state="visible")
+                        page.locator("#tunnel-map .tunnel-line").first.wait_for(timeout=30000)
+                        assert page.locator("#stat-worlds").inner_text() == "3"
+                        assert page.locator("#message.error").count() == 0
                     assert not errors, "Browser JavaScript errors: " + repr(errors)
                     assert not offsite, "Unexpected remote requests: " + repr(offsite)
 

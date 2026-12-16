@@ -220,6 +220,9 @@ function showSave(data, fileName) {
 async function loadSave(file) {
   if (!file || busy) return;
   busy = true;
+  const input = $("save-input");
+  input.disabled = true;
+  $("drop-zone").setAttribute("aria-busy", "true");
   // Close old saved data when the user selects another save.
   resetMapView();
   ++coverageEpoch;
@@ -243,7 +246,9 @@ async function loadSave(file) {
     setMessage(error instanceof Error ? error.message : String(error), true);
   } finally {
     busy = false;
-    $("save-input").value = "";
+    input.value = "";
+    input.disabled = false;
+    $("drop-zone").removeAttribute("aria-busy");
   }
 }
 
