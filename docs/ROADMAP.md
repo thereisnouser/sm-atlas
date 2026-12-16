@@ -1,6 +1,6 @@
 # SM Atlas — Active Roadmap
 
-_Last reviewed: 2026-11-06. Update this file whenever the active milestone or the evidence changes._
+_Last reviewed: 2026-12-16. Update this file whenever the active milestone or the evidence changes._
 
 ## Product north star
 
@@ -39,6 +39,7 @@ Experiments, raw-byte hypotheses and their reproducibility details belong in
 - [x] Re-evaluate the matching original 15-hit Drill2 plan/log/tile trio **locally** with an independent replay of the committed candidate and holdout formulas. All 15 rays are real upward terrain hits, the tile UUID and saved alignment agree, and the trivial flat-height baseline beats the selected density candidates on each held-out lane. Aggregate metrics only are preserved in the research notebook; raw evidence stays outside GitHub.
 - [x] Add a capped-distance, game-normal-only tangent-plane holdout to the existing slope audit: predict a withheld lane from the nearest valid *training* raycast point and normal, compare it to flat and nearest-height baselines on the same paired hits. Do not allow local normal extrapolation to stand in for saved-tile collision decoding.
 - [x] Detect **game-measured coplanar collision patches** using only neighbouring upward ground-raycast points and matching game normals. Require non-collinear XY support and sub-millimetre plane residual; never interpret equal normals or a sampled patch as proof of one triangle, a mesh, or player clearance.
+- [x] Compare the same fixed 4/5-bit masks, thresholds and lattice origins with an explicit six-tetrahedra piecewise-affine scalar field instead of trilinear interpolation. Original Drill2 held-out errors remain 0.327–0.355 m: this particular interpolation change is insufficient. Preserve default behavior; enable the alternative only in research CLI.
 - [ ] Establish a validated terrain/collision model **before** permitting voxel-based player-route claims.
 
 **Acceptance criterion:** evidence from new physical measurements can independently discriminate terrain hypotheses; unsupported areas remain marked unknown. A good in-sample fit alone is insufficient.
@@ -115,6 +116,7 @@ Improve usability, performance, local privacy, error handling for corrupted/unsu
 | 2026-10-13 | Verify real-save XY/Z geometry using independent execution and add in-level saved asset search | Python and actual JavaScript agree on terrain IDs, 6,702 float32 tunnel coordinates and all placement coordinate digests on eight worlds. D4/D6 contain hundreds of named resource and pocket objects; find-by-filename is more useful than browsing a flat crowded map. |
 | 2026-10-13 | Search named saved placements across underground worlds using the local Worker | Cross-level discovery reuses decoded layout cache, transfers only index metadata, and navigates directly to the selected saved object without treating catalog names as verified walkable locations. |
 | 2026-10-13 | Port Python source-aware logical pocket reconstruction to the browser | Packed pocket records contain source chunk offsets; grouping by UUID, source origin, rotation and height avoids treating split pieces as independent structures and checks saved source coverage without inferring traversable interiors. |
+| 2026-12-16 | Test a fixed piecewise-affine scalar field against the original game raycasts | Independent local replay on the original three private files reproduces trilinear scores. Six-tetrahedra interpolation fails to beat the flat reference on any held-out lane; do not treat this as disproving every possible mesh algorithm. |
 | 2026-11-06 | Separate measured collision facets from unverified saved voxel geometry | One four-point non-collinear coplanar patch in the original Drill2 raycasts supports locally planar physics, but does not reveal triangles, voxel decoding, or traversability. A read-only diagnostic checks this with explicit spatial and normal thresholds. |
 | 2026-11-05 | Test held-out ground heights using training-lane game normals | The game physics normals predict nearby measured heights far better than our raw-byte trilinear candidates, isolating a decoder/mesher problem. This uses game-derived training observations and is not a solution for unseen saved-only terrain. |
 | 2026-11-05 | Replay original game physics evidence against the blocked candidate evaluation | Private original 15-ray plan, game log and matching tile validate successfully. All three held-out lanes favour a simple training-only flat-height reference over the selected 4/5-bit trilinear candidates. No route/mesh claim follows. |

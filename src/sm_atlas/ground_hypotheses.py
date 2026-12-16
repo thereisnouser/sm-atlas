@@ -10,6 +10,7 @@ from pathlib import Path
 from statistics import mean, median
 
 from .ground_density import inspect_ground_density
+from .ground_tetrahedral import tetrahedral_floor_crossings
 from .tile_voxel_space import _dimensions, _load_density_bytes
 
 
@@ -278,13 +279,22 @@ def _leave_one_track_out_diagnostic(
 def compare_trilinear_hypotheses(
     plan: dict, log: str, tile: str | Path, *,
     include_six_bit: bool = False,
+    interpolation: str = "trilinear",
 ) -> dict[str, object]:
     """Compare 16 legacy or 24 opt-in fixed bit-packing hypotheses.
+
+    A separate fixed tetrahedral interpolation may be selected explicitly.
 
     Entries with zero/multiple crossings are marked unscored, rather than
     selecting a raycast match after seeing the game's measured height.
     Ranking is diagnostic, not evidence of the real game meshing algorithm.
     """
+    if interpolation not in ("trilinear", "tetrahedral"):
+        raise ValueError("unknown experimental interpolation")
+    crossings = (
+        tetrahedral_floor_crossings if interpolation == "tetrahedral"
+        else _candidate_floor_crossings
+    )
     profile = inspect_ground_density(plan, log, tile)
     dims = _dimensions(Path(profile["tile_path"]))
     volume, unknown_count, written = _load_density_bytes(
@@ -314,7 +324,7 @@ def compare_trilinear_hypotheses(
                             ]
                         )
                         lx, ly, _ = row["local_xyz"]
-                        roots_local = _candidate_floor_crossings(
+                        roots_local = crossings(
                             volume, dims,
                             local_x=lx, local_y=ly,
                             z_min=planned_z - 2.0 - min_z,
@@ -327,7 +337,7 @@ def compare_trilinear_hypotheses(
                         )
                         # Compare to the former FF-as-unknown behaviour.
                         # This never influences model selection or roots.
-                        former_roots = _candidate_floor_crossings(
+                        former_roots = crossings(
                             volume, dims,
                             local_x=lx, local_y=ly,
                             z_min=planned_z - 2.0 - min_z,
@@ -403,6 +413,7 @@ def compare_trilinear_hypotheses(
     ))
     return {
         "world_id": profile["world_id"],
+        "interpolation": interpolation,
         "hits_from_game": profile["hits"],
         "models_evaluated": len(candidates),
         "six_bit_hypothesis_opted_in": include_six_bit,
@@ -411,7 +422,7 @@ def compare_trilinear_hypotheses(
         "models": candidates,
         "cross_track_holdout": cross_track,
         "warning": (
-            "Exploratory trilinear model, NOT the game collision mesher. "
+            f"Exploratory {interpolation} model, NOT the game collision mesher. "
             "A high match count or small RMSE does not verify the density "
             "bit packing, interpolation scheme or player walkability. "
             "The optional 6-bit model comes from a DIFFERENT, modded runtime "

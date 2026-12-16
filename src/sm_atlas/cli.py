@@ -286,7 +286,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     ground_hypotheses_parser = subparsers.add_parser(
         "tile-ground-hypotheses",
-        help="Read-only comparison of 4/5-bit trilinear surface hypotheses.",
+        help="Read-only comparison of fixed 4/5-bit surface hypotheses.",
     )
     ground_hypotheses_parser.add_argument("plan", type=Path)
     ground_hypotheses_parser.add_argument("log", type=Path)
@@ -295,6 +295,11 @@ def build_parser() -> argparse.ArgumentParser:
     ground_hypotheses_parser.add_argument(
         "--include-6-bit", action="store_true",
         help="Opt in to a separate unverified 6-bit voxel-byte hypothesis.",
+    )
+
+    ground_hypotheses_parser.add_argument(
+        "--tetrahedral", action="store_true",
+        help="Use a fixed six-tetrahedra interpolation instead of trilinear.",
     )
 
     byte_audit_parser = subparsers.add_parser(
@@ -1896,13 +1901,14 @@ def run_tile_ground_profile(
 
 def run_tile_ground_hypotheses(
     plan: Path, log: Path, tile: Path, as_json: bool,
-    include_six_bit: bool = False,
+    include_six_bit: bool = False, tetrahedral: bool = False,
 ) -> int:
     try:
         result = compare_trilinear_hypotheses(
             json.loads(plan.read_text(encoding="utf-8-sig")),
             log.read_text(encoding="utf-8-sig"), tile,
             include_six_bit=include_six_bit,
+            **({"interpolation": "tetrahedral"} if tetrahedral else {}),
         )
     except (OSError, KeyError, ValueError, json.JSONDecodeError, InvalidTileFile) as exc:
         print(f"error: {exc}")
@@ -1913,7 +1919,8 @@ def run_tile_ground_hypotheses(
     print(
         f"Ground hypotheses world={result['world_id']} "
         f"measured_hits={result['hits_from_game']} "
-        f"fixed_models={result['models_evaluated']}"
+        f"fixed_models={result['models_evaluated']} "
+        f"interpolation={result.get('interpolation', 'trilinear')}"
     )
     print(
         f"  recorded_FF_voxels={result['written_ff_voxels_in_tile']} "
@@ -5057,7 +5064,7 @@ def main() -> None:
         raise SystemExit(
             run_tile_ground_hypotheses(
                 args.plan, args.log, args.tile, args.json,
-                args.include_6_bit,
+                args.include_6_bit, args.tetrahedral,
             )
         )
 
