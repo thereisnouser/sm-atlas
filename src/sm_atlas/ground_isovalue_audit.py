@@ -13,7 +13,7 @@ from statistics import mean, median
 
 from .ground_density import inspect_ground_density
 from .ground_hypotheses import _interpolated_layer
-from .tile_voxel_space import _dimensions, _load_density_bytes
+from .tile_density import _dimensions, _load_density_bytes
 
 
 def _density_at_observed_hit(

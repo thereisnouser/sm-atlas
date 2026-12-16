@@ -11,8 +11,7 @@ from uuid import UUID
 
 from .database import SaveDatabase
 from .tile_file import InvalidTileFile, probe_tile, probe_tile_nodes
-from .tile_voxel_space import _dimensions
-from .tile_voxel_walk import _load_density_bytes, _surface_sample_height
+from .tile_density import _dimensions, _load_density_bytes, _surface_sample_height
 from .underground_topology import LayoutNode, build_layout_topology
 from .underground_tunnels import _extract_tunnels, _load_terrain_table
 

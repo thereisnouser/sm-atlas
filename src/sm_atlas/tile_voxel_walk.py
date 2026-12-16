@@ -11,7 +11,7 @@ import heapq
 from math import ceil, floor, hypot, isfinite, sqrt
 from pathlib import Path
 
-from .tile_voxel_space import _dimensions, _load_density_bytes
+from .tile_density import _dimensions, _load_density_bytes, _surface_sample_height
 from .tile_file import probe_tile_nodes
 
 
@@ -411,42 +411,6 @@ def _interpolated_surface_profile(
             "or player walkability"
         ),
     }
-
-
-def _surface_sample_height(
-    point: tuple[int, int, int],
-    volume: bytearray,
-    dims: tuple[int, int, int],
-    *,
-    density_threshold: int,
-    density_bits: int,
-    written: bytearray | None = None,
-) -> float | None:
-    """Estimate a vertical density isocrossing, not game collision.
-
-    Optional record occupancy is used by byte-forensic research only.
-    Legacy voxel routing deliberately keeps its existing FF behaviour.
-    """
-    x, y, z = point
-    sx, sy, sz = dims
-    if not (0 <= x < sx and 0 <= y < sy and 1 <= z < sz):
-        return None
-    offset = (x * sy + y) * sz
-    lower = int(volume[offset + z - 1])
-    upper = int(volume[offset + z])
-    mask = (1 << density_bits) - 1
-    d0, d1 = lower & mask, upper & mask
-    missing = (
-        (lower == 255 or upper == 255) if written is None
-        else not (written[offset + z - 1] and written[offset + z])
-    )
-    if (
-        missing
-        or d0 < density_threshold or d1 >= density_threshold
-        or d0 <= d1
-    ):
-        return None
-    return (z - 1) + (d0 - density_threshold) / (d0 - d1)
 
 
 def _minimum_required_surface_gradient(
