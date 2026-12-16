@@ -87,7 +87,9 @@ The Python CLI still has a large central module; terrain command registration
 and handlers now live in `cli_commands/terrain.py`; the ground-physics
 commands live in `cli_commands/ground.py`; tile inspection and geometry
 commands live in `cli_commands/tile.py`; underground commands live in
-`cli_commands/underground.py`. The browser UI
+`cli_commands/underground.py`; save, world, portal and table commands
+live in `cli_commands/save.py`. All handlers and registration are now
+separated from the central CLI; dispatch remains to be simplified. The browser UI
 combines application state and map rendering in `app.mjs`. Both are
 working code, not disposable experiments. Refactor in isolated, tested
 PRs without changing command names, public import paths, save decoding
