@@ -100,8 +100,10 @@ and selected-object state live in `elevation-controls.mjs` and
 `map-selection.mjs`. SVG geometry rendering and saved-object inspection
 panels live in `map-renderer.mjs` with explicit application callbacks.
 Search indexing, results and cross-world focus live in `search-controller.mjs`;
-`map-search.mjs` remains the shared pure indexing and matching module. Both are
-working code, not disposable experiments. Refactor in isolated, tested
+`map-search.mjs` remains the shared pure indexing and matching module.
+World list, graph and details rendering live in `world-navigation.mjs`.
+`app.mjs` retains save loading, selection and asynchronous orchestration
+as a cohesive composition root. These are working modules, not disposable experiments. Refactor in isolated, tested
 PRs without changing command names, public import paths, save decoding
 contracts or static build behavior.
 
@@ -112,5 +114,6 @@ contracts or static build behavior.
 3. Group research modules by domain when dependency boundaries are clear;
    preserve compatibility where required.
 
-Do not do a mass move just for cosmetic directory names. This is a
-deliberate follow-up to documentation cleanup, not a completed refactor.
+Do not do a mass move just for cosmetic directory names. The CLI and browser
+boundary refactors are implemented; further domain organization should be
+justified by dependency boundaries and compatibility, not line counts.
