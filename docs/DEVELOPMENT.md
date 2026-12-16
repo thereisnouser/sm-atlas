@@ -7,6 +7,8 @@ sm-atlas/
   web/                  browser product and static build
     app.mjs             UI orchestration, SVG map, search and state
     save-worker.js      local SQLite lifetime, request dispatch, layout cache
+    save-worker-client.mjs
+                        Worker lifecycle, request correlation and transfer lists
     save-reader.mjs     binary save and world/portal decoding
     tunnel-reader.mjs   saved underground record decoding
     *.mjs               map geometry, groups, layers, search, export
@@ -91,7 +93,8 @@ commands live in `cli_commands/tile.py`; underground commands live in
 live in `cli_commands/save.py`. All handlers and registration are now
 separated from the central CLI, which uses an explicit command-to-handler
 and positional-argument registry. The browser UI
-combines application state and map rendering in `app.mjs`. Both are
+combines application state and map rendering in `app.mjs`; Worker lifecycle
+and request correlation now live in `save-worker-client.mjs`. Both are
 working code, not disposable experiments. Refactor in isolated, tested
 PRs without changing command names, public import paths, save decoding
 contracts or static build behavior.
