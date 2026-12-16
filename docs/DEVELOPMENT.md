@@ -89,7 +89,8 @@ commands live in `cli_commands/ground.py`; tile inspection and geometry
 commands live in `cli_commands/tile.py`; underground commands live in
 `cli_commands/underground.py`; save, world, portal and table commands
 live in `cli_commands/save.py`. All handlers and registration are now
-separated from the central CLI; dispatch remains to be simplified. The browser UI
+separated from the central CLI, which uses an explicit command-to-handler
+and positional-argument registry. The browser UI
 combines application state and map rendering in `app.mjs`. Both are
 working code, not disposable experiments. Refactor in isolated, tested
 PRs without changing command names, public import paths, save decoding
