@@ -7,7 +7,7 @@
   "scripts": {
     "build": "node build.mjs",
     "test": "node --test tests/*.test.mjs",
-    "check": "node --check service-worker.js && node --check app.mjs && node --check save-worker-client.mjs && node --check save-worker.js && node --check save-reader.mjs && node --check portal-cells.mjs && node --check map-camera.mjs && node --check map-viewport.mjs && node --check map-search.mjs && node --check search-controller.mjs && node --check map-export.mjs && node --check tunnel-contacts.mjs && node --check elevation-slice.mjs && node --check elevation-controls.mjs && node --check map-selection.mjs && node --check map-renderer.mjs && node --check pocket-groups.mjs"
+    "check": "node --check service-worker.js && node --check app.mjs && node --check save-worker-client.mjs && node --check save-worker.js && node --check save-reader.mjs && node --check portal-cells.mjs && node --check map-camera.mjs && node --check map-viewport.mjs && node --check map-search.mjs && node --check search-controller.mjs && node --check world-navigation.mjs && node --check map-export.mjs && node --check tunnel-contacts.mjs && node --check elevation-slice.mjs && node --check elevation-controls.mjs && node --check map-selection.mjs && node --check map-renderer.mjs && node --check pocket-groups.mjs"
   },
   "dependencies": {
     "sql.js": "1.14.2"
