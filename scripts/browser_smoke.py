@@ -196,8 +196,12 @@ def main() -> None:
         invalid = Path(directory) / "not_a_save.db"
         invalid.write_bytes(b"not SQLite" * 20)
         unrelated = Path(directory) / "unrelated.db"
-        with sqlite3.connect(unrelated) as db:
+        db = sqlite3.connect(unrelated)
+        try:
             db.execute("CREATE TABLE unrelated (id INTEGER)")
+            db.commit()
+        finally:
+            db.close()
         handler = partial(SimpleHTTPRequestHandler, directory=str(WEB / "dist"))
         server = ThreadingHTTPServer(("127.0.0.1", 0), handler)
         thread = Thread(target=server.serve_forever, daemon=True)
