@@ -32,7 +32,7 @@ sm-atlas/
     cli_commands/       extracted command-family registration and handlers
   tests/                Python regression tests
   scripts/              catalog generation, parity and browser acceptance
-  docs/                 public product, status, roadmap and research index
+  docs/                 public roadmap, developer guide and research
   .github/workflows/    CI
 ```
 
@@ -74,7 +74,7 @@ python scripts/browser_acceptance.py --save "/private/path/to/save.db"
 The former compares independent decoders; the latter loads the original
 file through the real Chromium picker and checks rendered counts while
 blocking non-local requests. Never commit authentic saves, logs or private
-coordinates. See [status](STATUS.md) for which checks actually ran.
+coordinates. See [research](RESEARCH.md) for verified evidence.
 
 ## Engineering rules
 
@@ -84,7 +84,7 @@ coordinates. See [status](STATUS.md) for which checks actually ran.
 - Keep feature/research branches short-lived; review the exact diff,
   run all checks, then squash merge. Do not force-push main.
 - Repository code, docs, commits and PRs use English. Keep README concise;
-  update status on evidence changes and roadmap on priority changes.
+  update public evidence and roadmap only when relevant facts or delivery goals change.
 - Use synthetic fixtures in CI. Game assets, private evidence and generated
   probe outputs stay local. Game hooks require explicit opt-in, test-save
   copies, backups and verified rollback.
